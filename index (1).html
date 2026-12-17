@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Attendance Tracker</title>
+<meta name="claude:search" content="Student attendance tracker with a daily present/absent calendar, a what-if simulator that projects attendance if you attend or miss upcoming classes, subject comparison bar chart and trend line. Shows percentage against a required minimum such as 75%. Styled like a school register. Also called attendance calculator or bunk planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f3f6fb;--paper:#fff;--ink:#16224a;--muted:#5d6a8a;--line:#dbe3f3;--margin:#d64550;--ok:#157a50;--okbg:#e2f4ea;--warn:#a15c00;--warnbg:#fff1d6;--bad:#b3261e;--badbg:#fde4e2;--accent:#2547c4;--onaccent:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1426;--paper:#171e38;--ink:#e8ecf8;--muted:#9aa6c8;--line:#2a3558;--margin:#ef6a73;--ok:#5fd39b;--okbg:#14382b;--warn:#f2b45a;--warnbg:#3a2c10;--bad:#ff8a82;--badbg:#42191a;--accent:#8aa2ff;--onaccent:#0f1426}}
+:root[data-theme="dark"]{--bg:#0f1426;--paper:#171e38;--ink:#e8ecf8;--muted:#9aa6c8;--line:#2a3558;--margin:#ef6a73;--ok:#5fd39b;--okbg:#14382b;--warn:#f2b45a;--warnbg:#3a2c10;--bad:#ff8a82;--badbg:#42191a;--accent:#8aa2ff;--onaccent:#0f1426}
+*{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.55}
+main{max-width:720px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.9rem;line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.1rem;margin:24px 0 10px}
+.sub{color:var(--muted);margin:0 0 22px}
+.sheet{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--margin);border-radius:6px;padding:18px 16px;margin-bottom:16px;background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);background-position:0 8px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.big{font-size:3rem;font-weight:700;line-height:1;margin:0;letter-spacing:-.02em}
+.lbl{color:var(--muted);font-size:.9rem}
+label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
+input[type=text],input[type=number]{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%;min-width:0}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.target{width:120px}
+.row{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
+@media (max-width:560px){.grid{grid-template-columns:1fr 1fr}.grid .name,.grid .del{grid-column:1/-1}}
+.res{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.pct{font-weight:700;font-size:1.5rem}
+.chip{padding:3px 10px;border-radius:99px;font-weight:600;font-size:.85rem}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.msg{flex:1 1 240px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;flex-basis:100%}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--ok)}
+.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 14px;min-height:42px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:600}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.note{color:var(--muted);font-size:.85rem;margin-top:20px}
+.wi{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.wi .ctl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.wi .ctl{grid-template-columns:1fr}}
+.wi input[type=range]{width:100%;accent-color:var(--accent)}
+.wi .out{margin-top:6px;font-weight:600}
+details{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0;max-width:340px}
+.cal span{text-align:center;font-size:.75rem;color:var(--muted)}
+.cal button{padding:0;min-height:38px;font-size:.9rem}
+.cal button.P{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-weight:700}
+.cal button.A{background:var(--badbg);color:var(--bad);border-color:var(--bad);font-weight:700}
+.cal button:disabled{opacity:.35;cursor:default}
+.nav{display:flex;align-items:center;gap:10px;max-width:340px;justify-content:space-between}
+.nav button{min-height:36px;padding:4px 12px}
+.leg{font-size:.85rem;color:var(--muted)}
+svg.trend{width:100%;max-width:340px;height:auto;display:block;margin-top:6px}
+.cmp{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px}
+.cmp .r{display:grid;grid-template-columns:110px 1fr 52px;gap:10px;align-items:center;margin:8px 0;font-size:.92rem}
+.cmp .t{position:relative;height:14px;background:var(--line);border-radius:4px}
+.cmp .t i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--ok)}
+.cmp .t i.warn{background:var(--warn)}.cmp .t i.bad{background:var(--bad)}
+.cmp .t b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.cmp .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Attendance Tracker</h1>
+<p class="sub">Mark your classes daily, compare subjects, and plan how many classes you can afford to miss.</p>
+
+<section class="sheet" aria-live="polite">
+  <div class="top">
+    <div><p class="big" id="overall">–</p><div class="lbl" id="overallMsg"></div></div>
+    <div><label for="target">Required attendance (%)</label><input id="target" class="target" type="number" min="1" max="100" value="75" inputmode="numeric"></div>
+  </div>
+</section>
+
+<div id="list"></div>
+<div class="acts"><button class="primary" id="add">Add subject</button><button id="reset">Clear all</button></div>
+
+<h2>Subject comparison</h2>
+<div class="cmp" id="cmp"></div>
+<p class="note">Your data is stored only in this browser. Nothing is uploaded. Calendar marks are added on top of the starting counts you enter for each subject.</p>
+</main>
+
+<script>
+(function(){
+  var KEY="attendance-v2",OLD="attendance-v1";
+  function mk(){return{n:"",a:"",t:"",m:{}}}
+  var state={target:75,subjects:[mk()]},ui={open:{},month:{}};
+  try{
+    var s=localStorage.getItem(KEY)||localStorage.getItem(OLD);
+    if(s){var p=JSON.parse(s);if(p&&Array.isArray(p.subjects)){state=p;state.subjects.forEach(function(x){if(!x.m)x.m={}})}}
+  }catch(e){}
+  var list=document.getElementById("list"),tg=document.getElementById("target");
+  tg.value=state.target;
+  var now=new Date();
+  function pad(n){return n<10?"0"+n:""+n}
+  var todayKey=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+  function num(v){var x=parseInt(v,10);return isNaN(x)||x<0?0:x}
+  function T(){return num(state.target)||75}
+  function plural(n){return n+" class"+(n===1?"":"es")}
+  function esc(v){return String(v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+  function cls(p){var t=T();return p>=t+5?"ok":(p>=t?"warn":"bad")}
+  function label(c){return c==="ok"?"On track":(c==="warn"?"Borderline":"Below target")}
+  function stats(s){var P=0,A=0;for(var k in s.m){if(s.m[k]==="P")P++;else A++}return{a:num(s.a)+P,t:num(s.t)+P+A}}
+
+  function calc(a,t){
+    if(t<=0)return null;
+    var Tt=T(),r={pct:a/t*100};
+    if(r.pct>=Tt){r.kind="bunk";r.n=Math.max(0,Math.floor(a*100/Tt-t))}
+    else if(Tt>=100){r.kind="impossible"}
+    else{r.kind="need";r.n=Math.ceil((Tt*t-100*a)/(100-Tt))}
+    return r;
+  }
+  function resHTML(st){
+    var r=calc(st.a,st.t);
+    if(!r)return '<span class="lbl">Enter starting counts or mark days in the calendar.</span>';
+    if(st.a>st.t)return '<span class="chip bad">Check entry</span><span class="msg">Classes attended cannot exceed total classes.</span>';
+    var c=cls(r.pct),m,Tt=T();
+    if(r.kind==="bunk")m=r.n>0?"You can miss up to "+plural(r.n)+" and stay at or above "+Tt+"%.":"Do not miss any further class, or you will fall below "+Tt+"%.";
+    else if(r.kind==="need")m="Attend the next "+plural(r.n)+" in a row to reach "+Tt+"%.";
+    else m="100% is no longer reachable, as some classes have already been missed.";
+    return '<span class="pct">'+r.pct.toFixed(1)+'%</span><span class="chip '+c+'">'+label(c)+'</span><span class="msg">'+m+'</span><div class="bar"><i class="'+(c==="ok"?"":c)+'" style="width:'+Math.min(100,r.pct)+'%"></i></div>';
+  }
+  function wiOut(i,x,y){
+    var st=stats(state.subjects[i]),tot=st.t+x+y;
+    if(tot<=0)return "Projected: –";
+    var p=(st.a+x)/tot*100;
+    return "Projected: "+p.toFixed(1)+"% ("+label(cls(p))+")";
+  }
+
+  function calHTML(i){
+    var s=state.subjects[i],cm=ui.month[i]||{y:now.getFullYear(),m:now.getMonth()};
+    var first=new Date(cm.y,cm.m,1).getDay(),days=new Date(cm.y,cm.m+1,0).getDate();
+    var h='<div class="nav"><button data-nav="'+i+'" data-dir="-1" aria-label="Previous month">&lsaquo;</button><strong>'+new Date(cm.y,cm.m,1).toLocaleString("en-US",{month:"long",year:"numeric"})+'</strong><button data-nav="'+i+'" data-dir="1" aria-label="Next month">&rsaquo;</button></div><div class="cal">';
+    "SMTWTFS".split("").forEach(function(d){h+="<span>"+d+"</span>"});
+    for(var b=0;b<first;b++)h+="<span></span>";
+    for(var d=1;d<=days;d++){
+      var k=cm.y+"-"+pad(cm.m+1)+"-"+pad(d),v=s.m[k]||"";
+      h+='<button class="'+v+'" data-day="'+i+'" data-k="'+k+'"'+(k>todayKey?" disabled":"")+' aria-label="'+k+(v?(v==="P"?", present":", absent"):"")+'">'+d+'</button>';
+    }
+    h+='</div><div class="leg">Tap a date: once = present, twice = absent, three times = clear.</div>';
+    return h+trendHTML(s);
+  }
+  function trendHTML(s){
+    var ks=Object.keys(s.m).sort();
+    if(ks.length<2)return '<p class="leg">Mark at least two days to see your trend.</p>';
+    var a=num(s.a),t=num(s.t),pts=[],n=ks.length,W=320,H=100;
+    function Y(v){return 5+(100-v)*0.9}
+    ks.forEach(function(k,j){t++;if(s.m[k]==="P")a++;pts.push((10+j*(300/(n-1))).toFixed(1)+","+Y(a/t*100).toFixed(1))});
+    var ty=Y(T()).toFixed(1);
+    return '<p class="leg" style="margin:10px 0 0">Attendance trend after each marked day</p><svg class="trend" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Attendance trend"><line x1="10" x2="310" y1="'+ty+'" y2="'+ty+'" stroke="var(--muted)" stroke-dasharray="4 4"/><polyline points="'+pts.join(" ")+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></svg><p class="leg" style="margin:0">Dashed line = required '+T()+'%</p>';
+  }
+
+  function paintTop(){
+    var sa=0,st=0,o=document.getElementById("overall"),om=document.getElementById("overallMsg");
+    state.subjects.forEach(function(s){var x=stats(s);if(x.t>0){sa+=Math.min(x.a,x.t);st+=x.t}});
+    if(st>0){var p=sa/st*100,c=cls(p);o.textContent=p.toFixed(1)+"%";o.style.color="var(--"+c+")";om.textContent="Overall: "+sa+" of "+st+" classes attended"}
+    else{o.textContent="–";o.style.color="";om.textContent="No classes recorded yet"}
+    var h="",any=false;
+    state.subjects.forEach(function(s,i){
+      var x=stats(s);if(x.t<=0)return;any=true;
+      var p=Math.min(100,x.a/x.t*100),c=cls(p);
+      h+='<div class="r"><span class="n">'+esc(s.n||"Subject "+(i+1))+'</span><div class="t"><i class="'+(c==="ok"?"":c)+'" style="width:'+p+'%"></i><b style="left:'+T()+'%" title="Required"></b></div><span>'+p.toFixed(0)+'%</span></div>';
+    });
+    document.getElementById("cmp").innerHTML=any?h+'<div class="leg">Black marker = required '+T()+'%</div>':'<span class="lbl">Add classes to compare your subjects.</span>';
+  }
+
+  function render(){
+    list.innerHTML="";
+    state.subjects.forEach(function(s,i){
+      var st=stats(s),row=document.createElement("div");row.className="row";
+      row.innerHTML='<div class="grid"><div class="name"><label>Subject name</label><input data-i="'+i+'" data-k="n" type="text" placeholder="e.g. Mathematics" value="'+esc(s.n||"")+'"></div>'+
+        '<div><label>Attended so far</label><input data-i="'+i+'" data-k="a" type="number" min="0" inputmode="numeric" value="'+esc(s.a)+'"></div>'+
+        '<div><label>Total so far</label><input data-i="'+i+'" data-k="t" type="number" min="0" inputmode="numeric" value="'+esc(s.t)+'"></div>'+
+        '<div class="del"><button data-del="'+i+'" aria-label="Remove subject">Remove</button></div></div>'+
+        '<div class="res">'+resHTML(st)+'</div>'+
+        '<div class="wi"><strong>What-if planner</strong><div class="ctl"><div><label>Attend next: <b id="x'+i+'">5</b> classes</label><input type="range" min="0" max="30" value="5" data-wi="'+i+'" data-w="x"></div>'+
+        '<div><label>Miss next: <b id="y'+i+'">0</b> classes</label><input type="range" min="0" max="30" value="0" data-wi="'+i+'" data-w="y"></div></div><div class="out" id="o'+i+'">'+wiOut(i,5,0)+'</div></div>'+
+        '<details data-d="'+i+'"'+(ui.open[i]?" open":"")+'><summary>Daily calendar and trend</summary>'+calHTML(i)+'</details>';
+      list.appendChild(row);
+    });
+    paintTop();
+  }
+
+  list.addEventListener("change",function(e){
+    var i=e.target.getAttribute("data-i");if(i===null)return;
+    state.subjects[i][e.target.getAttribute("data-k")]=e.target.value;save();render();
+  });
+  list.addEventListener("input",function(e){
+    var i=e.target.getAttribute("data-wi");if(i===null)return;
+    var row=e.target.closest(".wi"),r=row.querySelectorAll("input"),x=+r[0].value,y=+r[1].value;
+    document.getElementById("x"+i).textContent=x;document.getElementById("y"+i).textContent=y;
+    document.getElementById("o"+i).textContent=wiOut(i,x,y);
+  });
+  list.addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;
+    var d=b.getAttribute("data-del"),dy=b.getAttribute("data-day"),nv=b.getAttribute("data-nav");
+    if(d!==null){state.subjects.splice(d,1);if(!state.subjects.length)state.subjects.push(mk());ui.open={};ui.month={}}
+    else if(dy!==null){var m=state.subjects[dy].m,k=b.getAttribute("data-k"),c=m[k];if(!c)m[k]="P";else if(c==="P")m[k]="A";else delete m[k];ui.open[dy]=true}
+    else if(nv!==null){var cm=ui.month[nv]||{y:now.getFullYear(),m:now.getMonth()},n=new Date(cm.y,cm.m+ +b.getAttribute("data-dir"),1);ui.month[nv]={y:n.getFullYear(),m:n.getMonth()};ui.open[nv]=true}
+    else return;
+    save();render();
+  });
+  list.addEventListener("toggle",function(e){var i=e.target.getAttribute&&e.target.getAttribute("data-d");if(i!==null&&i!==undefined)ui.open[i]=e.target.open},true);
+  tg.addEventListener("input",function(){state.target=tg.value;save();render()});
+  document.getElementById("add").onclick=function(){state.subjects.push(mk());save();render()};
+  var rb=document.getElementById("reset");
+  rb.onclick=function(){
+    if(rb.getAttribute("data-sure")){state.subjects=[mk()];ui={open:{},month:{}};save();render();rb.textContent="Clear all";rb.removeAttribute("data-sure")}
+    else{rb.textContent="Confirm: clear all";rb.setAttribute("data-sure","1");setTimeout(function(){rb.textContent="Clear all";rb.removeAttribute("data-sure")},3000)}
+  };
+  render();
+})();
+</script>
+</body>
+</html>
