@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.55}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.55}
 main{max-width:720px;margin:0 auto;padding:28px 16px 48px}
 h1{font-size:1.9rem;line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
 h2{font-size:1.1rem;margin:24px 0 10px}
@@ -27,8 +27,8 @@ input[type=text],input[type=number]{font:inherit;color:var(--ink);background:var
 input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 .target{width:120px}
 .row{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
-@media (max-width:560px){.grid{grid-template-columns:1fr 1fr}.grid .name,.grid .del{grid-column:1/-1}}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+@media (max-width:560px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid .name,.grid .del{grid-column:1/-1}}
 .res{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .pct{font-weight:700;font-size:1.5rem}
 .chip{padding:3px 10px;border-radius:99px;font-weight:600;font-size:.85rem}
@@ -65,6 +65,8 @@ svg.trend{width:100%;max-width:340px;height:auto;display:block;margin-top:6px}
 .cmp .t i.warn{background:var(--warn)}.cmp .t i.bad{background:var(--bad)}
 .cmp .t b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .cmp .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:10px}
+@media (max-width:560px){.qgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qgrid button{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -79,6 +81,7 @@ svg.trend{width:100%;max-width:340px;height:auto;display:block;margin-top:6px}
   </div>
 </section>
 
+<section class="row" id="qc"><strong>Quick calculator</strong><div class="qgrid"><div><label for="qa">Classes attended</label><input id="qa" type="number" min="0" inputmode="numeric"></div><div><label for="qt">Total classes</label><input id="qt" type="number" min="0" inputmode="numeric"></div><button class="primary" id="qgo">Calculate</button></div><div class="res" id="qres" aria-live="polite"></div></section>
 <div id="list"></div>
 <div class="acts"><button class="primary" id="add">Add subject</button><button id="reset">Clear all</button></div>
 
@@ -217,6 +220,14 @@ svg.trend{width:100%;max-width:340px;height:auto;display:block;margin-top:6px}
     if(rb.getAttribute("data-sure")){state.subjects=[mk()];ui={open:{},month:{}};save();render();rb.textContent="Clear all";rb.removeAttribute("data-sure")}
     else{rb.textContent="Confirm: clear all";rb.setAttribute("data-sure","1");setTimeout(function(){rb.textContent="Clear all";rb.removeAttribute("data-sure")},3000)}
   };
+  function qcalc(){
+    var a=document.getElementById("qa").value,t=document.getElementById("qt").value,el=document.getElementById("qres");
+    if(a===""||t===""){el.innerHTML='<span class="lbl">Enter both numbers, then press Calculate.</span>';return}
+    if(num(t)<=0){el.innerHTML='<span class="lbl">Total classes must be more than 0.</span>';return}
+    el.innerHTML=resHTML({a:num(a),t:num(t)});
+  }
+  document.getElementById("qgo").onclick=qcalc;
+  ["qa","qt"].forEach(function(id){document.getElementById(id).addEventListener("keydown",function(e){if(e.key==="Enter")qcalc()})});
   render();
 })();
 </script>
